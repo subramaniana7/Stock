@@ -1,8 +1,11 @@
 NSE MONTHLY OHLC
 
 Windows task: NSE Monthly OHLC
-Schedule: the 1st of every month at 09:00 India Standard Time.
-First future scheduled run: 1 December 2026, producing November 2026.
+Schedule: final calendar day of every month at 19:00 India Standard Time.
+Check official final files every 30 minutes through 23:00; keep missing months
+pending for 09:00 daily and sign-in catch-up. Weekend month-end uses the
+month's final trading session; the report is still generated on calendar month-end.
+Next November report: 30 November 2026 at 19:00 IST, once final files are available.
 Initial backfill: October 2026, produced immediately during setup.
 
 Each file is separate: outputs\YYYY-MM\Monthly Mon YYYY.xlsx
@@ -26,7 +29,8 @@ Missing or invalid data prevents partial workbook export and remains pending.
 The monthly task uses separate cache, lock, completion receipts and logs.
 It does not change daily/weekly schedules or their data files.
 Catch-up: run after a missed start and one minute after Windows sign-in.
-Retries: three attempts, 15 minutes apart. Pending months retry on later runs.
+Retries: every 30 minutes from 19:00 through 23:00; pending months also retry
+at 09:00 and sign-in, without creating duplicate completed reports.
 PC must be on and the configured Windows user signed in. The task requests
 wake-from-sleep, subject to Windows/hardware support. Codex/Excel need not be open.
 

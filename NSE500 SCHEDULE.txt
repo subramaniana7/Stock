@@ -1,9 +1,10 @@
 CURRENT NIFTY 500 CASH OHLC REPORTS
 
 Independent tasks:
-NSE500 Weekly OHLC — Saturday 09:00 IST.
-NSE500 Monthly OHLC — 1st of each month 09:00 IST.
-Both include missed-start/sign-in catch-up and three retries 15 minutes apart.
+NSE500 Weekly OHLC — last Monday-Friday trading session, 19:00 IST.
+NSE500 Monthly OHLC — final calendar day of each month, 19:00 IST.
+Daily availability checks every 30 minutes from 19:00 through 23:00.
+Missing final source files remain pending; 09:00 and sign-in catch-up retry.
 PC must be on and the configured user signed in. Codex/Excel need not be open.
 The original daily, weekly F&O and monthly F&O workflows are unchanged.
 
@@ -11,7 +12,7 @@ Output examples:
 outputs\2026-11\NSE500 Weekly Nov 9-13 2026.xlsx
 outputs\2026-10\NSE500 Monthly Oct 2026.xlsx
 Weekly reports belong to the month of Monday. Monthly reports to their month.
-The next automatic weekly run is 21 November 2026; monthly 1 December 2026.
+The runner gates period completion; polling on other days creates no early report.
 
 Starting universe: the CURRENT official Nifty 500 constituent CSV at generation time.
 This is intentionally not point-in-time historical index membership.

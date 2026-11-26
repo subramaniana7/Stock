@@ -7,9 +7,9 @@ class MonthlyTests(unittest.TestCase):
         self.assertEqual(m.next_month(dt.date(2026,12,1)),dt.date(2027,1,1))
         self.assertEqual(m.previous_month(dt.date(2027,1,1)),dt.date(2026,12,1))
         self.assertEqual(m.next_month(dt.date(2028,2,1))-dt.timedelta(days=1),dt.date(2028,2,29))
-    def test_first_day_9am_due_and_multi_month_catchup(self):
-        self.assertEqual(m.due_months('2026-10',dt.datetime(2026,11,1,8,59,tzinfo=m.IST)),[])
-        self.assertEqual(m.due_months('2026-10',dt.datetime(2026,11,1,9,tzinfo=m.IST)),[dt.date(2026,10,1)])
+    def test_last_day_7pm_due_and_multi_month_catchup(self):
+        self.assertEqual(m.due_months('2026-10',dt.datetime(2026,10,31,18,59,tzinfo=m.IST)),[])
+        self.assertEqual(m.due_months('2026-10',dt.datetime(2026,10,31,19,tzinfo=m.IST)),[dt.date(2026,10,1)])
         self.assertEqual(m.due_months('2026-10',dt.datetime(2027,1,10,12,tzinfo=m.IST)),[dt.date(2026,10,1),dt.date(2026,11,1),dt.date(2026,12,1)])
     def test_october_closures_and_special_sessions(self):
         days=m.session_dates(dt.date(2026,10,1),{dt.date(2026,10,2),dt.date(2026,10,20)})

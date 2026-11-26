@@ -4,6 +4,7 @@ import pathlib,shutil,subprocess,sys,zipfile
 import update_weekly_ohlc as nse
 from email_notifications import queue_report,flush_notifications
 from report_paths import monthly_path
+from report_timing import month_due_at
 
 BASE=pathlib.Path(__file__).resolve().parent
 IST=dt.timezone(dt.timedelta(hours=5,minutes=30))
@@ -20,7 +21,7 @@ def previous_month(today):
 
 def due_months(first_month,now):
     current=month_start(first_month);result=[]
-    while dt.datetime.combine(next_month(current),dt.time(9),IST)<=now:
+    while month_due_at(current)<=now:
         result.append(current);current=next_month(current)
     return result
 
@@ -168,7 +169,7 @@ def main():
     args=parser.parse_args();now=dt.datetime.now(IST)
     path=BASE/'monthly_config.json';config=json.loads(path.read_text()) if path.exists() else DEFAULT_CONFIG
     months=[month_start(args.month)] if args.month else due_months(config['first_month'],now)
-    if any(next_month(d)>now.date().replace(day=1) for d in months):parser.error('Only completed calendar months are supported')
+    if any(month_due_at(d)>now for d in months):parser.error('Month is not due until its final calendar day at 19:00 IST')
     logs=BASE/'logs';logs.mkdir(exist_ok=True);logger=logging.getLogger('nse-monthly');logger.setLevel(logging.INFO)
     handler=logging.handlers.RotatingFileHandler(logs/'monthly_update.log',maxBytes=2_000_000,backupCount=4,encoding='utf-8')
     handler.setFormatter(logging.Formatter('%(asctime)s %(levelname)s %(message)s'));logger.addHandler(handler)

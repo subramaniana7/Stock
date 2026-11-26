@@ -32,7 +32,8 @@ class SchedulerTests(unittest.TestCase):
         self.assertNotIn(dt.date(2026,11,10),requested)
         self.assertEqual(len(payload['daily']),218*4)
 
-    def test_delayed_runs_idempotence_and_retry(self):
+    @patch.object(u,'trading_holidays',return_value=(set(),{}))
+    def test_delayed_runs_idempotence_and_retry(self,_calendar):
         with tempfile.TemporaryDirectory() as folder:
             root=pathlib.Path(folder); (root/'outputs').mkdir()
             config={'first_run':'2026-11-14T09:00:00+05:30'}

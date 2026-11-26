@@ -7,12 +7,13 @@ this checkout; publishing this repository does not modify its scheduled tasks.
 ## Reports
 
 - **Weekly:** cash-market OHLC for the union of stock underlyings in the selected
-  week's NSE stock futures/options files. Runs Saturdays at 09:00 IST.
+  week's NSE stock futures/options files. Due at 19:00 IST on the final
+  Monday-Friday trading session; Friday holidays move this earlier.
 - **Daily:** each session's cash-market OHLC for that day's F&O stock universe.
   Checks every 15 minutes from 16:30 through 22:00 IST, with 09:00 and sign-in
   catch-up. One workbook per week, with a sheet per trading day.
-- **Monthly:** completed calendar-month OHLC, produced at 09:00 IST on the first
-  of each month, including when that date is a weekend or holiday. A separate
+- **Monthly:** completed calendar-month OHLC, due at 19:00 IST on the final
+  calendar day, including when that date is a weekend or holiday. A separate
   monthly workbook includes Monthly OHLC, Daily Prices, Sources and Method, and
   CPR Guide. Uses the weekly six-category CPR bands and TradingView symbols.
 - Both include Pivot, normalized TC/BC, nonnegative CPR width, width percentage,
@@ -65,8 +66,9 @@ and verification. Dependencies and market-data downloads are not committed.
    ```
 
 4. Review the starting dates. `daily_config.json`'s `first_date` controls daily
-   backfill. `schedule_config.json`'s `first_run` must be a Saturday at 09:00 IST
-   and controls the first weekly report. Retain the example dates to recover the
+   backfill. `schedule_config.json`'s `first_week` selects the first Monday.
+   Legacy Saturday `first_run` values are accepted as a period anchor only.
+   Retain the example dates to recover the
    original November 2026 start, or choose the intended new start dates.
 5. Test the programs manually with the full path to your Python executable:
 
@@ -93,7 +95,8 @@ and verification. Dependencies and market-data downloads are not committed.
 Once tasks are installed, do not move the installation folder without updating
 their actions. The PC must be on and the configured user signed in. Wake timers
 are requested, subject to hardware/Windows support. Missed starts and sign-in
-checks catch up; failures retry three times at 15-minute intervals. Codex and
+checks catch up. Weekly/monthly availability checks repeat every 30 minutes
+from 19:00 through 23:00, with 09:00 catch-up. Codex and
 Excel do not need to remain open, but the bundled runtime must remain installed.
 
 Use the stable `%USERPROFILE%\.cache\codex-runtimes\codex-primary-runtime\dependencies`
@@ -188,10 +191,17 @@ regenerate older unfiltered NSE500 reports once, without changing their names.
 
 ## Monthly reports
 
+All four weekly/monthly Windows tasks poll daily at 19:00, 19:30, through 23:00
+IST and at 09:00, plus sign-in catch-up. Shared `report_timing.py` rules prevent
+early output. Missing official final files remain pending, and completed hashes
+prevent normal duplicate reports and notifications. Daily reporting is unchanged.
+Run `install_evening_schedules.ps1 -ReportFolder <installation-folder>` to update
+the four existing tasks in place, preserving their actions and principals.
+
 Monthly reporting is independent: copy `monthly_config.example.json` to
 `monthly_config.json`, review its `first_month` and special-session overrides,
 then run `monthly_update.py`. Install with `install_monthly_schedule.ps1`
-using `-ReportFolder` if needed. The first-of-month 09:00 task and sign-in
+using `-ReportFolder` if needed. The calendar month-end 19:00 task and sign-in
 catch-up track each pending calendar month separately. `--month YYYY-MM`
 generates a selected completed month; `--fetch-only` only validates/caches data.
 Monthly notifications use the same secure sender and outbox as the other jobs.

@@ -156,7 +156,6 @@ def main():
     if args.week_start:
         start=args.week_start; end=start+dt.timedelta(days=4)
         if start.weekday()!=0: parser.error('--week-start must be a Monday')
-        if start+dt.timedelta(days=5)>today: parser.error('Requested Monday-Friday trading week is not yet completed')
     if any(d<start or d>start+dt.timedelta(days=6) for d in args.holiday): parser.error('--holiday must lie in requested week')
     if any(d>=today for d in args.include_date): parser.error('--include-date must be a completed past session')
     calendar_sources=[]
@@ -165,6 +164,9 @@ def main():
             closed,info=trading_holidays(year,args.offline)
             args.holiday.extend(d for d in closed if start<=d<=start+dt.timedelta(days=6))
             calendar_sources.append(info)
+    from report_timing import weekly_due_at
+    now=dt.datetime.now(dt.timezone(dt.timedelta(hours=5,minutes=30))) if not args.as_of else dt.datetime.combine(today,dt.time(),dt.timezone(dt.timedelta(hours=5,minutes=30)))
+    if weekly_due_at(start,args.holiday)>now:parser.error('Requested week is not due until its last trading day at 19:00 IST')
     payload=prepare(start,end,args.holiday,args.include_date,args.offline)
     for info in calendar_sources:
         payload['notes'].append(['Holiday calendar',str(info['year']),info['source'],'Retrieved '+info['retrieved_at']])

@@ -1,4 +1,5 @@
 import datetime as dt,unittest
+from unittest.mock import patch
 import nifty500_update as n
 
 class Nifty500Tests(unittest.TestCase):
@@ -13,8 +14,9 @@ class Nifty500Tests(unittest.TestCase):
     def test_dates_names_and_rollover(self):
         root=n.pathlib.Path('reports');self.assertEqual(n.report_path(root,'weekly',dt.date(2026,11,9)).name,'NSE500 Weekly Nov 9-13 2026.xlsx')
         self.assertEqual(n.report_path(root,'monthly',dt.date(2026,10,1)).name,'NSE500 Monthly Oct 2026.xlsx')
-        self.assertEqual(n.pending_periods('weekly',n.DEFAULT_CONFIG,dt.datetime(2026,11,14,8,59,tzinfo=n.IST)),[])
-        self.assertEqual(n.pending_periods('weekly',n.DEFAULT_CONFIG,dt.datetime(2026,11,14,9,tzinfo=n.IST)),[dt.date(2026,11,9)])
+        with patch.object(n.nse,'trading_holidays',return_value=(set(),{})):
+            self.assertEqual(n.pending_periods('weekly',n.DEFAULT_CONFIG,dt.datetime(2026,11,13,18,59,tzinfo=n.IST)),[])
+            self.assertEqual(n.pending_periods('weekly',n.DEFAULT_CONFIG,dt.datetime(2026,11,13,19,tzinfo=n.IST)),[dt.date(2026,11,9)])
         self.assertEqual(n.report_path(root,'weekly',dt.date(2026,11,30)).parent.name,'2026-11')
     def test_series_isin_matching_and_dummy(self):
         member={'Symbol':'NEW','ISIN Code':'TESTISIN'}

@@ -3,6 +3,8 @@ import argparse, contextlib, datetime as dt, hashlib, json, logging, logging.han
 import os, pathlib, subprocess, sys, zipfile
 from email_notifications import flush_notifications
 from report_paths import weekly_path
+from report_timing import due_weeks
+import update_weekly_ohlc as nse
 
 BASE=pathlib.Path(__file__).resolve().parent
 IST=dt.timezone(dt.timedelta(hours=5,minutes=30))
@@ -27,14 +29,21 @@ def intact_receipt(root,monday,receipt):
     return bool(receipt and path.is_file() and hashlib.sha256(path.read_bytes()).hexdigest()==receipt.get('sha256'))
 
 def run_pending(root,config,now,invoke,logger):
-    first=dt.datetime.fromisoformat(config['first_run'])
-    if first.weekday()!=5 or (first.hour,first.minute)!=(9,0) or first.utcoffset()!=dt.timedelta(hours=5,minutes=30):
-        raise ValueError('Schedule must start on Saturday at 09:00 IST')
+    # Preserve legacy first_run as a period anchor; it no longer controls timing.
+    first=config.get('first_week') or str(dt.datetime.fromisoformat(config['first_run']).date()-dt.timedelta(days=5))
+    def holidays(year):
+        original=nse.BASE
+        try:
+            nse.BASE=root
+            return nse.trading_holidays(year)[0]
+        finally:nse.BASE=original
+    weeks=due_weeks(first,now,holidays,
+                    [dt.date.fromisoformat(d) for d in config.get('additional_closures',[])])
     state_path=root/'schedule_state.json'
     state=json.loads(state_path.read_text(encoding='utf-8')) if state_path.exists() else {'completed':{}}
     failures=[]
-    for scheduled in due_runs(first,now):
-        monday=scheduled.date()-dt.timedelta(days=5); key=str(monday)
+    for monday in weeks:
+        scheduled=dt.datetime.combine(monday+dt.timedelta(days=4),dt.time(19),IST);key=str(monday)
         receipt=state['completed'].get(key)
         if intact_receipt(root,monday,receipt): continue
         logger.info('Starting report for %s to %s; scheduled %s',monday,monday+dt.timedelta(days=4),scheduled.isoformat())
@@ -49,7 +58,7 @@ def run_pending(root,config,now,invoke,logger):
         except Exception as ex:
             failures.append(key); logger.exception('FAILED report for %s: %s',key,ex)
     if failures: raise RuntimeError('Failed weeks remain pending for retry: '+', '.join(failures))
-    logger.info('Finished: all reports due as of %s are complete (%s scheduled weeks).',now.isoformat(),len(due_runs(first,now)))
+    logger.info('Finished: all reports due as of %s are complete (%s scheduled weeks).',now.isoformat(),len(weeks))
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
@@ -58,7 +67,8 @@ def main():
     config=json.loads((BASE/'schedule_config.json').read_text(encoding='utf-8'))
     now=dt.datetime.now(IST)
     if args.check_only:
-        print(json.dumps({'now':now.isoformat(),'first_run':config['first_run'],'due_runs':[x.isoformat() for x in due_runs(dt.datetime.fromisoformat(config['first_run']),now)]},indent=2)); return 0
+        first=config.get('first_week') or str(dt.datetime.fromisoformat(config['first_run']).date()-dt.timedelta(days=5))
+        print(json.dumps({'now':now.isoformat(),'due_weeks':[str(x) for x in due_weeks(first,now,lambda year:nse.trading_holidays(year)[0])]},indent=2)); return 0
     logs=BASE/'logs'; logs.mkdir(exist_ok=True)
     logger=logging.getLogger('nse-weekly'); logger.setLevel(logging.INFO)
     handler=logging.handlers.RotatingFileHandler(logs/'weekly_update.log',maxBytes=2_000_000,backupCount=4,encoding='utf-8')
@@ -75,6 +85,8 @@ def main():
         def invoke(monday):
             python=pathlib.Path(sys.executable).with_name('python.exe')
             command=[str(python),str(BASE/'update_weekly_ohlc.py'),'--week-start',str(monday),'--auto-holidays']
+            for day in config.get('additional_closures',[]):
+                if monday<=dt.date.fromisoformat(day)<=monday+dt.timedelta(days=6):command.extend(['--holiday',day])
             result=subprocess.run(command,cwd=BASE,capture_output=True,text=True,encoding='utf-8',errors='replace',timeout=1200,creationflags=subprocess.CREATE_NO_WINDOW)
             if result.stdout: logger.info('%s',result.stdout.strip())
             if result.stderr: logger.warning('%s',result.stderr.strip())

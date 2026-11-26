@@ -5,6 +5,7 @@ import update_weekly_ohlc as nse
 from monthly_update import month_start,next_month,due_months,session_dates
 from report_paths import month_folder,weekly_filename,MONTHS
 from email_notifications import queue_report,flush_notifications
+from report_timing import due_weeks
 
 BASE=pathlib.Path(__file__).resolve().parent
 IST=dt.timezone(dt.timedelta(hours=5,minutes=30))
@@ -77,14 +78,10 @@ def report_path(root,kind,start):
     name='NSE500 '+weekly_filename(start) if kind=='weekly' else f'NSE500 Monthly {MONTHS[start.month-1]} {start.year}.xlsx'
     return month_folder(root/'outputs',start)/name
 
-def pending_periods(kind,config,now):
+def pending_periods(kind,config,now,offline=False):
     if kind=='monthly':return due_months(config['first_month'],now)
-    day=dt.date.fromisoformat(config['first_week'])
-    if day.weekday()!=0:raise ValueError('first_week must be a Monday')
-    result=[]
-    while dt.datetime.combine(day+dt.timedelta(days=5),dt.time(9),IST)<=now:
-        result.append(day);day+=dt.timedelta(days=7)
-    return result
+    return due_weeks(config['first_week'],now,lambda year:nse.trading_holidays(year,offline)[0],
+                     [dt.date.fromisoformat(d) for d in config.get('additional_closures',[])])
 
 def select_cash(member,rows):
     allowed={'EQ':0,'BE':1,'BZ':2,'RR':3}
@@ -209,7 +206,7 @@ def main():
         try:msvcrt.locking(lock.fileno(),msvcrt.LK_NBLCK,1)
         except OSError:return 0
         try:
-            init_cache(BASE);status=run(BASE,args.kind,pending_periods(args.kind,config,now),config,now,logger,args.offline,args.render_dir)
+            init_cache(BASE);status=run(BASE,args.kind,pending_periods(args.kind,config,now,args.offline),config,now,logger,args.offline,args.render_dir)
             atomic_json(BASE/('nifty500_'+args.kind+'_last_run_status.json'),status)
             if sys.stdout:print(json.dumps(status,indent=2))
             return 1 if status['pending'] else 0
