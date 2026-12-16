@@ -4,6 +4,7 @@ import pathlib, shutil, subprocess, sys, zipfile, xml.etree.ElementTree as ET
 import update_weekly_ohlc as nse
 from email_notifications import queue_report,flush_notifications
 from report_paths import daily_path
+from nifty100_membership import load_members
 
 BASE=pathlib.Path(__file__).resolve().parent
 IST=dt.timezone(dt.timedelta(hours=5,minutes=30))
@@ -73,15 +74,30 @@ def collect_day(day,offline=False):
     return {'date':str(day),'rows':prices,'sources':[cm_source,fo_source],
             'retrieved_at':dt.datetime.now(IST).isoformat()}
 
-def workbook_valid(path,days):
+def workbook_valid(path,days,require_nifty100=False):
     if not path.exists(): return False
     try:
         with zipfile.ZipFile(path) as z:
             if z.testzip(): return False
             xml=ET.fromstring(z.read('xl/workbook.xml'))
             names={s.attrib['name'] for s in xml.findall('s:sheets/s:sheet',NS)}
-        return names=={sheet_name(dt.date.fromisoformat(k)) for k in days}|{'Sources','CPR Guide'}
+        required={sheet_name(dt.date.fromisoformat(k)) for k in days}|{'Sources','CPR Guide'}
+        return (names==required|{'Nifty100 List'}) or (not require_nifty100 and names==required)
     except (OSError,zipfile.BadZipFile,KeyError,ET.ParseError): return False
+
+def set_daily_calculation(path):
+    # Persist Excel calculation settings across supported unattended runtimes.
+    with zipfile.ZipFile(path) as source:
+        entries=source.infolist();data={i.filename:source.read(i.filename) for i in entries}
+    ET.register_namespace('',NS['s']);book=ET.fromstring(data['xl/workbook.xml'])
+    calc=book.find('s:calcPr',NS)
+    if calc is None:calc=ET.SubElement(book,'{'+NS['s']+'}calcPr')
+    calc.attrib.update(calcMode='autoNoTable',iterate='1',iterateCount='100',iterateDelta='0.001')
+    data['xl/workbook.xml']=ET.tostring(book,encoding='utf-8',xml_declaration=True)
+    temp=path.with_suffix('.settings.xlsx')
+    with zipfile.ZipFile(temp,'w',zipfile.ZIP_DEFLATED) as target:
+        for item in entries:target.writestr(item,data[item.filename])
+    temp.replace(path)
 
 def build_book(root,config,payload,render_dir=None):
     monday=dt.date.fromisoformat(payload['week_start'])
@@ -94,8 +110,9 @@ def build_book(root,config,payload,render_dir=None):
     try:
         result=subprocess.run(command,cwd=root,capture_output=True,text=True,encoding='utf-8',errors='replace',timeout=240,
                               creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
-        if not workbook_valid(temporary,payload['days']):
+        if not workbook_valid(temporary,payload['days'],require_nifty100=True):
             raise RuntimeError(f'Daily Excel export failed ({result.returncode}): {result.stdout[-2000:]} {result.stderr[-2000:]}')
+        set_daily_calculation(temporary)
         # On Windows this fails safely if the workbook is open in Excel.
         temporary.replace(output)
     finally:
@@ -128,10 +145,12 @@ def run_updates(root,config,now,logger,offline=False,render_dir=None,collector=N
                 failures.append(str(day)); logger.warning('PENDING %s: %s',day,ex)
         path=workbook_path(root,monday)
         if not payload['days']: continue
-        if not new and workbook_valid(path,payload['days']): continue
+        current_week=monday==monday_of(now.date())
+        if not new and workbook_valid(path,payload['days'],require_nifty100=current_week): continue
         payload['calendar_sources']=calendar_sources
         created=not path.exists()
         try:
+            payload['nifty100']=load_members(root,now,offline)
             path=builder(root,config,payload,render_dir)
             atomic_json(store,payload)  # Commit completion only after the Excel file is installed.
             added.extend(new)

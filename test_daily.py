@@ -7,6 +7,7 @@ class DailyTests(unittest.TestCase):
     def setUp(self):
         self.logger=logging.getLogger('daily-tests'); self.logger.addHandler(logging.NullHandler())
         self.config={'first_date':'2026-11-09'}
+        self.membership=patch.object(d,'load_members',return_value={'members':[]});self.membership.start();self.addCleanup(self.membership.stop)
     def test_cutoff_holidays_weekends(self):
         first=dt.date(2026,11,9); holiday={dt.date(2026,11,10)}
         self.assertEqual(d.due_dates(first,dt.datetime(2026,11,9,16,29,tzinfo=d.IST),holiday),[])
@@ -17,6 +18,22 @@ class DailyTests(unittest.TestCase):
         self.assertEqual(d.monday_of(dt.date(2026,11,13)),dt.date(2026,11,9))
         self.assertEqual(d.monday_of(dt.date(2026,11,16)),dt.date(2026,11,16))
         self.assertNotEqual(d.workbook_path(pathlib.Path('.'),dt.date(2026,11,9)),d.workbook_path(pathlib.Path('.'),dt.date(2026,11,16)))
+    def test_only_active_legacy_week_is_upgraded_once(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=pathlib.Path(tmp);built=[]
+            def write(path,day,upgraded=False):
+                path.parent.mkdir(parents=True,exist_ok=True)
+                names=[d.sheet_name(day),'Sources','CPR Guide']+(['Nifty100 List'] if upgraded else [])
+                with zipfile.ZipFile(path,'w') as z:z.writestr('xl/workbook.xml','<workbook xmlns="'+d.NS['s']+'"><sheets>'+''.join(f'<sheet name="{name}"/>' for name in names)+'</sheets></workbook>')
+            for day in [dt.date(2026,11,13),dt.date(2026,11,16)]:
+                monday=d.monday_of(day);d.atomic_json(root/'daily_data/weeks'/f'{monday}.json',{'week_start':str(monday),'days':{str(day):{'rows':[]}}})
+                write(d.workbook_path(root,monday),day)
+            def build(root,config,payload,render):
+                built.append(payload['week_start']);day=dt.date.fromisoformat(next(iter(payload['days'])))
+                path=d.workbook_path(root,d.monday_of(day));write(path,day,True);return path
+            with patch.object(d,'load_calendar',return_value=(set(),{})):
+                for _ in range(2):d.run_updates(root,{'first_date':'2026-11-13'},dt.datetime(2026,11,16,20,tzinfo=d.IST),self.logger,builder=build,collector=lambda *a:self.fail('Cached prices were collected again'))
+            self.assertEqual(built,['2026-11-16'])
     def test_catchup_preserves_days_and_no_duplicates(self):
         with tempfile.TemporaryDirectory() as tmp:
             root=pathlib.Path(tmp); calls=[]; builds=[]
@@ -24,7 +41,7 @@ class DailyTests(unittest.TestCase):
             def build(root,config,payload,render):
                 builds.append(sorted(payload['days'])); out=d.workbook_path(root,dt.date.fromisoformat(payload['week_start'])); out.parent.mkdir(parents=True,exist_ok=True)
                 # Minimal workbook metadata sufficient for the resume validator.
-                names=[d.sheet_name(dt.date.fromisoformat(x)) for x in sorted(payload['days'])]+['Sources','CPR Guide']
+                names=[d.sheet_name(dt.date.fromisoformat(x)) for x in sorted(payload['days'])]+['Sources','CPR Guide','Nifty100 List']
                 with zipfile.ZipFile(out,'w') as z:
                     z.writestr('xl/workbook.xml','<workbook xmlns="'+d.NS['s']+'"><sheets>'+''.join(f'<sheet name="{name}"/>' for name in names)+'</sheets></workbook>')
                 return out

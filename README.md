@@ -23,6 +23,15 @@ this checkout; publishing this repository does not modify its scheduled tasks.
   so filtering and sorting keep it aligned with the stock symbol. Copy visible
   cells from this column after filtering to prepare a comma-separated list.
 
+Daily reports additionally end with **Nifty100 TradingView Symbol**: the stock
+symbol plus a comma when it belongs to the current official Nifty 100 list,
+otherwise blank. A dated `Nifty100 List` sheet stores the source membership,
+download time and checksum. This identifies members already in the daily F&O
+universe. Membership refreshes on each generation date; failed fresh downloads
+leave the affected workbook pending. Explicit offline mode uses the validated
+cached snapshot. Historical completed daily workbooks are retained; the active
+week and all newly built daily sheets receive the additional column.
+
 Prices are unadjusted NSE cash EQ/F1 prices in INR, not futures-contract prices.
 NSE's official final CM and FO UDiFF archives are validated before a date is
 processed. Holidays use NSE's official CM/FO calendar; a failed price download is
