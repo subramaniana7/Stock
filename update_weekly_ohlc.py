@@ -121,11 +121,13 @@ def column(i):
     while i: i,n=divmod(i-1,26); s=chr(65+n)+s
     return s
 
-def write_xlsx(path,payload):
+def write_xlsx(path,payload,offline=False):
     """Export with the installed workbook runtime, including live CPR formulas."""
     import subprocess
     path=pathlib.Path(path)
     config=json.loads((BASE/'daily_config.json').read_text(encoding='utf-8'))
+    from nifty100_membership import load_members
+    payload={**payload,'nifty100':load_members(BASE,offline=offline)}
     job=path.with_suffix('.job.json')
     job.write_text(json.dumps({'payload':payload,'output':str(path)}),encoding='utf-8')
     try:
@@ -177,7 +179,7 @@ def main():
     (out/(stem+'.json')).write_text(json.dumps(payload,indent=2),encoding='utf-8')
     if not args.json_only:
         temp=out/(stem+'.tmp.xlsx')
-        try: write_xlsx(temp,payload); temp.replace(final)
+        try: write_xlsx(temp,payload,args.offline); temp.replace(final)
         finally:
             if temp.exists(): temp.unlink()
         queue_report(BASE,'weekly:'+str(start),final,f'{start} to {end}','created')

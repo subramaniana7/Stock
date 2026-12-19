@@ -6,6 +6,7 @@ from monthly_update import month_start,next_month,due_months,session_dates
 from report_paths import month_folder,weekly_filename,MONTHS
 from email_notifications import queue_report,flush_notifications
 from report_timing import due_weeks
+from nifty100_membership import load_members
 
 BASE=pathlib.Path(__file__).resolve().parent
 IST=dt.timezone(dt.timedelta(hours=5,minutes=30))
@@ -155,6 +156,7 @@ def prepare(root,kind,start,config,now,logger,offline=False):
     retained,excluded=exclude_fo(members,cash,universes)
     if not retained:raise ValueError('No non-F&O Nifty 500 constituents remain')
     payload=aggregate(kind,start,days,retained,info,cash,sources,calendar_info)
+    payload['nifty100']=load_members(root,now,offline)
     payload.update(universe_policy=UNIVERSE_POLICY,original_count=len(members),excluded_count=len(excluded))
     payload['notes'].extend([[],['F&O exclusion',f'{len(excluded)} of {len(members)} current index entries excluded; {len(retained)} retained'],
         ['F&O matching','Union of STF/STO stock underlyings across report sessions, matched by symbol and cash ISIN aliases; same period as separate F&O reports']])

@@ -5,6 +5,7 @@ import update_weekly_ohlc as nse
 from email_notifications import queue_report,flush_notifications
 from report_paths import monthly_path
 from report_timing import month_due_at
+from nifty100_membership import load_members
 
 BASE=pathlib.Path(__file__).resolve().parent
 IST=dt.timezone(dt.timedelta(hours=5,minutes=30))
@@ -148,6 +149,7 @@ def run_months(root,months,config,now,logger,offline=False,fetch_only=False,rend
         if not fetch_only and receipt and output.exists() and hashlib.sha256(output.read_bytes()).hexdigest()==receipt['sha256']:continue
         try:
             payload=prepare_month(start,config,logger,offline)
+            if not fetch_only:payload['nifty100']=load_members(root,now,offline)
             atomic_json(root/'monthly_data'/'months'/f'{key}.json',payload)
             if fetch_only:continue
             output=export_month(root,payload,render_dir)

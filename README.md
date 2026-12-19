@@ -32,6 +32,13 @@ leave the affected workbook pending. Explicit offline mode uses the validated
 cached snapshot. Historical completed daily workbooks are retained; the active
 week and all newly built daily sheets receive the additional column.
 
+Weekly and monthly reports, including NSE500 reports excluding F&O stocks,
+also have **Nifty100 TradingView Symbol** in column M and a dated membership
+sheet. Matching report stocks produce `SYMBOL,`; other rows are blank. Their
+builders refresh the same validated current membership when creating a report.
+The latest completed weekly/monthly files were upgraded without changing their
+OHLC/CPR data or F&O exclusions. Older completed files retain their format.
+
 Prices are unadjusted NSE cash EQ/F1 prices in INR, not futures-contract prices.
 NSE's official final CM and FO UDiFF archives are validated before a date is
 processed. Holidays use NSE's official CM/FO calendar; a failed price download is

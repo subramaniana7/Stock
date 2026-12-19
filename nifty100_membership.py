@@ -1,4 +1,4 @@
-"""Validated current official Nifty 100 membership for daily TradingView columns."""
+"""Validated current official Nifty 100 membership for report TradingView columns."""
 import csv,datetime as dt,hashlib,io,json,pathlib,re,urllib.request,uuid
 
 IST=dt.timezone(dt.timedelta(hours=5,minutes=30))

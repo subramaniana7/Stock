@@ -1,9 +1,12 @@
 import fs from 'node:fs/promises';
 import { Workbook,SpreadsheetFile } from '@oai/artifact-tool';
 import {applyCPR,addLegend,verifyCPR,verifyTradingView} from './cpr.mjs';
+import {addNifty100List,addNifty100Column,verifyNifty100} from './nifty100.mjs';
 const job=JSON.parse(await fs.readFile(process.argv[2],'utf8')),p=job.payload;
 const w=Workbook.create();
+w.calculationSettings={mode:'autoNoTable',iterate:true,iterateCount:100,iterateDelta:.001};
 const output=w.worksheets.add('Weekly OHLC'),daily=w.worksheets.add('Daily Prices'),sources=w.worksheets.add('Sources and Method');
+addLegend(w,'weekly');addNifty100List(w,p.nifty100,'Current Nifty 100 membership used for this report');
 output.getRange('A1:E1').values=[['Stock Symbol','Weekly Open','Weekly High','Weekly Low','Weekly Close']];
 output.getRange('A2').write(p.weekly.map(r=>[r[0]]));
 output.getRange(`B2:E${p.weekly.length+1}`).formulas=p.weekly.map(r=>r.slice(1));
@@ -22,6 +25,7 @@ for(const s of [output,daily,sources]){
 output.getRange('A1:E1').format={fill:'#1F4E78',font:{bold:true,color:'#FFFFFF'},horizontalAlignment:'center'};
 output.getRange(`B2:E${p.weekly.length+1}`).setNumberFormat('#,##0.00');
 applyCPR(output,p.weekly.length+1,'WeeklyPrices','weekly');
+addNifty100Column(output,p.weekly.length+1,p.nifty100.members.length);
 daily.getRange('A1:G1').format={fill:'#1F4E78',font:{bold:true,color:'#FFFFFF'}};
 daily.getRange(`B2:B${p.daily.length+1}`).setNumberFormat('dd-mmm-yyyy');
 daily.getRange(`C2:F${p.daily.length+1}`).setNumberFormat('#,##0.00');
@@ -31,7 +35,7 @@ sources.getRange('B1:B11').format.wrapText=true;sources.getRange('A1:D11').forma
 sources.getRange('A13:D13').format={fill:'#1F4E78',font:{bold:true,color:'#FFFFFF'}};
 sources.getRange('A11').values=[['Fetched at (UTC)']];sources.getRange('B11').values=[[new Date(p.notes[10][1])]];
 sources.getRange('B11').setNumberFormat('dd-mmm-yyyy hh:mm');
-addLegend(w,'weekly');w.recalculate();
+w.recalculate();
 const got=output.getRange(`A2:E${p.weekly.length+1}`).values;
 for(let i=0;i<got.length;i++)for(let j=0;j<5;j++){
  const expected=p.calculated[i][j];
@@ -39,5 +43,6 @@ for(let i=0;i<got.length;i++)for(let j=0;j<5;j++){
 }
 verifyCPR(output,p.weekly.length+1,'weekly');
 verifyTradingView(output,p.weekly.length+1);
+verifyNifty100(output,p.weekly.length+1,p.nifty100);
 await (await SpreadsheetFile.exportXlsx(w)).save(job.output);
 console.log(`Verified ${got.length} weekly OHLC rows and CPR calculations`);

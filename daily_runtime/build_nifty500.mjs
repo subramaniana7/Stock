@@ -2,9 +2,12 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import {Workbook,SpreadsheetFile} from '@oai/artifact-tool';
 import {applyCPR,addLegend,expectedCPR,verifyTradingView} from './cpr.mjs';
+import {addNifty100List,addNifty100Column,verifyNifty100} from './nifty100.mjs';
 const job=JSON.parse(await fs.readFile(process.argv[2],'utf8')),p=job.payload;
 const w=Workbook.create(),label=p.kind==='weekly'?'Weekly':'Monthly';
+w.calculationSettings={mode:'autoNoTable',iterate:true,iterateCount:100,iterateDelta:.001};
 const output=w.worksheets.add('NSE500 '+label),daily=w.worksheets.add('Daily Prices'),coverage=w.worksheets.add('Coverage'),members=w.worksheets.add('Constituents'),sources=w.worksheets.add('Sources and Method');
+const guide=addLegend(w,'weekly');addNifty100List(w,p.nifty100,'Current Nifty 100 membership used for this report');
 output.getRange('A1:E1').values=[['Stock Symbol',label+' Open',label+' High',label+' Low',label+' Close']];
 output.getRange('A2').write(p.rows.map(r=>[r[0]]));
 output.getRange(`B2:E${p.count+1}`).formulas=p.rows.map(r=>r.slice(1).map(x=>x.startsWith('=')?x:'=""'));
@@ -25,6 +28,7 @@ for(const s of [output,daily,coverage,members,sources]){
 for(const [s,last] of [[output,'E'],[daily,'H'],[coverage,'G'],[members,'E']])s.getRange(`A1:${last}1`).format={fill:'#1F4E78',font:{bold:true,color:'#FFFFFF'}};
 output.getRange(`B2:E${p.count+1}`).setNumberFormat('#,##0.00');output.getRange('N:N').format.columnWidth=78;
 applyCPR(output,p.count+1,'NSE500_'+label,'weekly');
+addNifty100Column(output,p.count+1,p.nifty100.members.length);
 output.getRange('B:E').format.columnWidth=23;
 output.getRange('F:J').format.columnWidth=20;
 for(let i=0;i<p.calculated.length;i++)if(p.calculated[i][1]===null){
@@ -39,7 +43,7 @@ members.tables.add(`A1:E${p.count+1}`,true,'CurrentConstituents');
 sources.getRange('B:B').format.columnWidth=120;sources.getRange('C:C').format.columnWidth=115;sources.getRange('D:D').format.columnWidth=72;
 sources.getRange('B1:B11').format.wrapText=true;sources.getRange('A1:D11').format.rowHeight=42;
 sources.getRange('A13:D13').format={fill:'#1F4E78',font:{bold:true,color:'#FFFFFF'}};
-const guide=addLegend(w,'weekly');guide.getRange('B9').values=[[p.kind==='monthly'?'Completed calendar-month HLC; levels apply to the following month':'Completed week HLC; levels apply to the following week']];
+guide.getRange('B9').values=[[p.kind==='monthly'?'Completed calendar-month HLC; levels apply to the following month':'Completed week HLC; levels apply to the following week']];
 w.recalculate();
 const actual=output.getRange(`A2:L${p.count+1}`).values;
 for(let i=0;i<p.count;i++){
@@ -51,6 +55,7 @@ for(let i=0;i<p.count;i++){
  }
 }
 verifyTradingView(output,p.count+1);
+verifyNifty100(output,p.count+1,p.nifty100);
 if(job.render_dir){
  await fs.mkdir(job.render_dir,{recursive:true});
  // Initialize text/layout metrics before saving the review images.

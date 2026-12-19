@@ -1,4 +1,4 @@
-export function addNifty100List(w,info){
+export function addNifty100List(w,info,scope='Current list applied to all dated sheets in this workbook'){
  const s=w.worksheets.add('Nifty100 List');s.showGridLines=false;
  s.getRange('A1:D1').values=[['Symbol','Company Name','Industry','ISIN Code']];
  s.getRange('A2').write(info.members.map(r=>[r.Symbol,r['Company Name'],r.Industry,r['ISIN Code']]));
@@ -6,7 +6,7 @@ export function addNifty100List(w,info){
  s.getRange('A:A').format.columnWidth=24;s.getRange('B:B').format.columnWidth=52;
  s.getRange('C:C').format.columnWidth=38;s.getRange('D:D').format.columnWidth=23;
  s.getRange('A1:D1').format={fill:'#1F4E78',font:{bold:true,color:'#FFFFFF'}};
- s.getRange('F1:G5').values=[['Index','Current Nifty 100'],['Downloaded (IST)',info.downloaded_at],['Official list',info.source],['SHA-256',info.sha256],['Membership','Current list applied to all dated sheets in this workbook']];
+ s.getRange('F1:G5').values=[['Index','Current Nifty 100'],['Downloaded (IST)',info.downloaded_at],['Official list',info.source],['SHA-256',info.sha256],['Membership',scope]];
  s.getRange('F:F').format.columnWidth=24;s.getRange('G:G').format.columnWidth=96;
  s.getRange('F1:G5').format.font={name:'Arial',size:11};
  s.freezePanes.freezeRows(1);s.tables.add(`A1:D${info.members.length+1}`,true,'Nifty100Constituents').showFilterButton=true;
