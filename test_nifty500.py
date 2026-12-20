@@ -12,8 +12,8 @@ class Nifty500Tests(unittest.TestCase):
         self.assertEqual([m['Symbol'] for m in kept],['OTHER','DUMMY'])
         self.assertEqual([m['Symbol'] for m in removed],['NEW','DAYONE'])
     def test_dates_names_and_rollover(self):
-        root=n.pathlib.Path('reports');self.assertEqual(n.report_path(root,'weekly',dt.date(2026,11,9)).name,'NSE500 Weekly Nov 9-13 2026.xlsx')
-        self.assertEqual(n.report_path(root,'monthly',dt.date(2026,10,1)).name,'NSE500 Monthly Oct 2026.xlsx')
+        root=n.pathlib.Path('reports');self.assertEqual(n.report_path(root,'weekly',dt.date(2026,11,9)).name,'Weekly NIFTY500 Nov9-13-26.xlsx')
+        self.assertEqual(n.report_path(root,'monthly',dt.date(2026,10,1)).name,'Monthly NIFTY500 Oct26.xlsx')
         with patch.object(n.nse,'trading_holidays',return_value=(set(),{})):
             self.assertEqual(n.pending_periods('weekly',n.DEFAULT_CONFIG,dt.datetime(2026,11,13,18,59,tzinfo=n.IST)),[])
             self.assertEqual(n.pending_periods('weekly',n.DEFAULT_CONFIG,dt.datetime(2026,11,13,19,tzinfo=n.IST)),[dt.date(2026,11,9)])

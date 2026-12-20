@@ -7,7 +7,7 @@ NSE holidays are excluded using the official CM/FO holiday calendar.
 
 Reports stay outside OneDrive:
 C:\Users\Subramanian\Desktop\NSE Weekly OHLC\outputs\YYYY-MM
-Month folder follows the week's Monday. Example: 2026-11\Weekly Nov 9-13 2026.xlsx
+Month folder follows the week's Monday. Example: 2026-11\Weekly FO Nov9-13-26.xlsx
 
 If the PC is shut down, the report cannot run then. Windows is configured to
 catch up on missed starts. A sign-in trigger checks again one minute after

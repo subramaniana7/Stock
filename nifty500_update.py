@@ -3,7 +3,7 @@ import argparse,concurrent.futures,csv,datetime as dt,hashlib,io,json,logging,lo
 import math,pathlib,re,shutil,subprocess,sys,urllib.request,uuid,zipfile
 import update_weekly_ohlc as nse
 from monthly_update import month_start,next_month,due_months,session_dates
-from report_paths import month_folder,weekly_filename,MONTHS
+from report_paths import month_folder,weekly_filename,monthly_filename
 from email_notifications import queue_report,flush_notifications
 from report_timing import due_weeks
 from nifty100_membership import load_members
@@ -76,7 +76,7 @@ def init_cache(root):
                 if item.is_file() and allowed and not (dest/item.name).exists():shutil.copyfile(item,dest/item.name)
 
 def report_path(root,kind,start):
-    name='NSE500 '+weekly_filename(start) if kind=='weekly' else f'NSE500 Monthly {MONTHS[start.month-1]} {start.year}.xlsx'
+    name=weekly_filename(start,'NIFTY500') if kind=='weekly' else monthly_filename(start,'NIFTY500')
     return month_folder(root/'outputs',start)/name
 
 def pending_periods(kind,config,now,offline=False):

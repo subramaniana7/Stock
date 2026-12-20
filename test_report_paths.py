@@ -5,10 +5,10 @@ from migrate_output_folders import migrate
 class PathTests(unittest.TestCase):
     def test_names_month_and_year_boundaries(self):
         root=pathlib.Path('reports')
-        self.assertEqual(str(weekly_path(root,dt.date(2026,11,9)).relative_to(root)).replace('\\','/'),'outputs/2026-11/Weekly Nov 9-13 2026.xlsx')
-        self.assertEqual(weekly_path(root,dt.date(2026,11,30)).name,'Weekly Nov 30-Dec 4 2026.xlsx')
-        self.assertEqual(weekly_path(root,dt.date(2026,12,28)).name,'Weekly Dec 28 2026-Jan 1 2027.xlsx')
-        self.assertEqual(monthly_path(root,dt.date(2026,10,1)).name,'Monthly Oct 2026.xlsx')
+        self.assertEqual(str(weekly_path(root,dt.date(2026,11,9)).relative_to(root)).replace('\\','/'),'outputs/2026-11/Weekly FO Nov9-13-26.xlsx')
+        self.assertEqual(weekly_path(root,dt.date(2026,11,30)).name,'Weekly FO Nov30-Dec4-26.xlsx')
+        self.assertEqual(weekly_path(root,dt.date(2026,12,28)).name,'Weekly FO Dec28-26-Jan1-27.xlsx')
+        self.assertEqual(monthly_path(root,dt.date(2026,10,1)).name,'Monthly FO OCT 26.xlsx')
         self.assertNotEqual(monthly_path(root,dt.date(2026,10,1)),monthly_path(root,dt.date(2027,10,1)))
         self.assertEqual(daily_path(root,dt.date(2026,11,30)).parent.name,'2026-11')
     def test_migration_hashes_receipts_no_duplicate_notifications(self):
@@ -21,7 +21,7 @@ class PathTests(unittest.TestCase):
             result=migrate(root);target=weekly_path(root,dt.date(2026,11,9))
             self.assertEqual(result['moved'],1);self.assertFalse(old.exists());self.assertEqual(target.read_bytes(),b'unchanged workbook')
             receipt=json.loads((root/'schedule_state.json').read_text())['completed']['2026-11-09']
-            self.assertEqual(receipt['file'],'2026-11/Weekly Nov 9-13 2026.xlsx')
+            self.assertEqual(receipt['file'],'2026-11/Weekly FO Nov9-13-26.xlsx')
             self.assertEqual(json.loads((root/'email_outbox/sent.json').read_text()),sent)
             self.assertEqual(migrate(root)['moved'],0)
     def test_collision_preserves_both_files(self):

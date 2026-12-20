@@ -65,7 +65,9 @@ class SchedulerTests(unittest.TestCase):
             workbook=load_workbook(weekly_path(u.BASE,dt.date(2026,11,2),pathlib.Path(folder)),data_only=True)
             rows=[list(r) for r in workbook['Weekly OHLC'].iter_rows(min_row=2,max_row=219,max_col=5,values_only=True)]
             fixture=weekly_path(u.BASE,dt.date(2026,11,2)).with_suffix('.json')
-            if not fixture.exists():fixture=u.BASE/'outputs/NSE_FO_Weekly_OHLC_2026-11-02_2026-11-06.json'
+            if not fixture.exists():
+                candidates=[u.BASE/'outputs/2026-11/Weekly Nov 2-6 2026.json',u.BASE/'outputs/NSE_FO_Weekly_OHLC_2026-11-02_2026-11-06.json']
+                fixture=next((p for p in candidates if p.exists()),candidates[-1])
             original=json.loads(fixture.read_text())
             self.assertEqual([list(r) for r in rows],original['calculated'])
             self.assertEqual(len(rows),218)

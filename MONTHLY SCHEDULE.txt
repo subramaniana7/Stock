@@ -8,8 +8,8 @@ month's final trading session; the report is still generated on calendar month-e
 Next November report: 30 November 2026 at 19:00 IST, once final files are available.
 Initial backfill: October 2026, produced immediately during setup.
 
-Each file is separate: outputs\YYYY-MM\Monthly Mon YYYY.xlsx
-Example: outputs\2026-10\Monthly Oct 2026.xlsx
+Each file is separate: outputs\YYYY-MM\Monthly FO MON YY.xlsx
+Example: outputs\2026-10\Monthly FO OCT 26.xlsx
 Sheets: Monthly OHLC, Daily Prices, Sources and Method, CPR Guide.
 Columns match weekly reports, including the weekly six CPR bands,
 three-decimal classification, colours and comma-formatted TradingView symbols.

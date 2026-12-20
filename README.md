@@ -166,12 +166,21 @@ data when available. Offline tests need those files already cached.
 ## Local outputs and state
 
 Reports are written to `outputs/YYYY-MM/`. Monthly workbooks use names such as
-`Monthly Oct 2026.xlsx`, and weekly workbooks use `Weekly Nov 9-13 2026.xlsx`.
-Daily workbook names remain unchanged. Weekly reports and their daily-workbook
-counterparts belong to the month of their Monday: for example, `Weekly Nov
-30-Dec 4 2026.xlsx` is stored in `outputs/2026-11/`. Cross-year weeks include both
-years, e.g. `Weekly Dec 28 2026-Jan 1 2027.xlsx`. Monthly files belong to their
-report month, and the year in names/folders prevents annual collisions.
+`Monthly FO DEC 26.xlsx` and `Monthly NIFTY500 Dec26.xlsx`. Weekly names are
+`Weekly FO Dec14-18-26.xlsx` and `Weekly NIFTY500 Dec14-18-26.xlsx`; the daily
+workbook is `Daily FO Dec14-18-26.xlsx`. Windows forbids `/` in filenames, so
+date separators use hyphens. Reports retain their actual reporting dates.
+Weekly and daily files belong to Monday's month: `Weekly FO Nov30-Dec4-26.xlsx`
+is stored in `outputs/2026-11/`. Cross-year weeks identify both years, e.g.
+`Weekly FO Dec28-26-Jan1-27.xlsx`. Monthly files belong to their report month.
+
+Run `rename_reports.py <installation-folder> --apply` to update existing names
+without rewriting workbook contents. All report locks are held, collisions
+are rejected, and failures roll back the files and completion records. Four
+sets of completion receipts and unsent email paths are updated; sent emails
+are retained as history. Source files can be installed during the same
+transaction with `--install-from <checkout-folder>`. Backups and a manifest
+are saved under `backups/before_report_names_*`.
 
 Run `migrate_output_folders.py <installation-folder> --apply` once to move legacy
 root-level files without rewriting their contents. It verifies file hashes,

@@ -14,7 +14,7 @@ def plan(root):
         elif monthly:
             new=monthly_path(root,dt.date.fromisoformat(monthly[1]+'-01'));target=new.with_name(new.stem+monthly[2])
         elif daily:
-            new=daily_path(root,dt.date.fromisoformat(daily[1]));target=new.with_name(source.name)
+            new=daily_path(root,dt.date.fromisoformat(daily[1]));target=new.with_name(new.stem+daily[3])
         else:continue
         source=source.resolve();target=target.resolve()
         if output.resolve() not in source.parents or output.resolve() not in target.parents:raise ValueError('Report path is outside outputs')

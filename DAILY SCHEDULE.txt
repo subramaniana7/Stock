@@ -14,7 +14,7 @@ can be entered in daily_config.json: additional_sessions; any closure override
 goes in additional_closures. No blank holiday or ordinary weekend sheets.
 
 One new workbook per Monday-Friday week in outputs\YYYY-MM (Monday's month):
-NSE_FO_Daily_OHLC_YYYY-MM-DD_to_YYYY-MM-DD.xlsx
+Daily FO MonD-D-YY.xlsx (for example: Daily FO Dec14-18-26.xlsx)
 One dated sheet per trading day, plus Sources containing URL/hash metadata.
 Daily columns: Stock Symbol, Daily Open, Daily High, Daily Low, Daily Close.
 Prices are INR cash EQ/F1, unadjusted. Each day's stock universe comes from
