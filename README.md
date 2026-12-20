@@ -48,9 +48,10 @@ never silently treated as a holiday. Pending dates/weeks are retained for retry.
 | --- | --- | --- |
 | Very Narrow | 0.000–0.050 | 0.000–0.050 |
 | Narrow | 0.051–0.100 | 0.051–0.100 |
-| Medium | 0.101–0.200 | 0.101–0.200 |
-| Medium 1 | — | 0.201–0.500 |
-| Medium 2 | — | 0.501–0.800 |
+| Medium | 0.101–0.200 | — |
+| Medium 1 | — | 0.101–0.200 |
+| Medium 2 | — | 0.201–0.500 |
+| Medium 3 | — | 0.501–0.800 |
 | Above Medium | 0.201 and above | 0.801 and above |
 
 Column J stores percentage points: `0.05` means `0.05%`. Classification uses the

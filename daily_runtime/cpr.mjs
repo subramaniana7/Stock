@@ -2,24 +2,28 @@ export const CPR_HEADERS=['Pivot','TC','BC','TC-BC','CPR Width %','CPR Classific
 export function classificationFormula(period='daily'){
  // Tiny tolerance prevents binary floating-point ties (e.g. 0.5005) rounding down.
  const rounded='ROUND(J2+1E-12,3)';
- const wider=period==='weekly'?`IF(${rounded}<=0.500,"Medium 1",IF(${rounded}<=0.800,"Medium 2","Above Medium"))`:'"Above Medium"';
- return `=IF(ISNUMBER(J2),IF(${rounded}<=0.050,"Very Narrow",IF(${rounded}<=0.100,"Narrow",IF(${rounded}<=0.200,"Medium",${wider}))),"")`;
+ const wider=period==='weekly'?`IF(${rounded}<=0.500,"Medium 2",IF(${rounded}<=0.800,"Medium 3","Above Medium"))`:'"Above Medium"';
+ const medium=period==='weekly'?'Medium 1':'Medium';
+ const numeric=period==='weekly'?'COUNT(J2)=1':'ISNUMBER(J2)';
+ return `=IF(${numeric},IF(${rounded}<=0.050,"Very Narrow",IF(${rounded}<=0.100,"Narrow",IF(${rounded}<=0.200,"${medium}",${wider}))),"")`;
 }
 export const CLASS_FORMULA=classificationFormula();
 export const CLASS_COLORS={'Very Narrow':'#DCFCE7','Narrow':'#DBEAFE','Medium':'#FEF3C7','Medium 1':'#FFEDD5','Medium 2':'#EDE9FE','Above Medium':'#F3F4F6'};
+export const WEEKLY_CLASS_COLORS={'Very Narrow':'#DCFCE7','Narrow':'#DBEAFE','Medium 1':'#FEF3C7','Medium 2':'#FFEDD5','Medium 3':'#EDE9FE','Above Medium':'#F3F4F6'};
 export function classifyWidth(value,period='daily'){
  if(typeof value!=='number')return '';
  const rounded=Math.round((value+1e-12)*1000)/1000;
- return rounded<=.050?'Very Narrow':rounded<=.100?'Narrow':rounded<=.200?'Medium':period==='weekly'?(rounded<=.500?'Medium 1':rounded<=.800?'Medium 2':'Above Medium'):'Above Medium';
+ return rounded<=.050?'Very Narrow':rounded<=.100?'Narrow':rounded<=.200?(period==='weekly'?'Medium 1':'Medium'):period==='weekly'?(rounded<=.500?'Medium 2':rounded<=.800?'Medium 3':'Above Medium'):'Above Medium';
 }
 export function updateClassification(sheet,lastRow,period='daily'){
  sheet.getRange('K2').formulas=[[classificationFormula(period)]];
  sheet.getRange(`K2:K${lastRow}`).fillDown();
  sheet.getRange(`J2:J${lastRow}`).setNumberFormat('0.000');
- const names=period==='weekly'?Object.keys(CLASS_COLORS):['Very Narrow','Narrow','Medium','Above Medium'];
+ const colors=period==='weekly'?WEEKLY_CLASS_COLORS:CLASS_COLORS;
+ const names=period==='weekly'?Object.keys(colors):['Very Narrow','Narrow','Medium','Above Medium'];
  sheet.getRange(`K2:K${lastRow}`).conditionalFormats.deleteAll();
  for(const label of names)sheet.getRange(`K2:K${lastRow}`).conditionalFormats.add('expression',{
-  formula:`=$K2="${label}"`,format:{fill:CLASS_COLORS[label],font:{color:'#1F2937',bold:true}}});
+  formula:`=$K2="${label}"`,format:{fill:colors[label],font:{color:'#1F2937',bold:true}}});
 }
 export function expectedCPR(high,low,close,period='daily'){
  const pivot=(high+low+close)/3, midpoint=(high+low)/2, other=2*pivot-midpoint;
@@ -71,8 +75,8 @@ export function writeLegend(s,period){
   ['Classification','CPR Width %','Possible behaviour'],
   ['Very Narrow','0.000% through 0.050%','Possible breakout or strong directional expansion'],
   ['Narrow','0.051% through 0.100%','Potential expansion from a tight range'],
-  ['Medium','0.101% through 0.200%','Moderate or transitional movement']];
- if(period==='weekly')bands.push(['Medium 1','0.201% through 0.500%','Wider CPR band; interpret alongside trend and volatility'],['Medium 2','0.501% through 0.800%','Wider CPR band; interpret alongside trend and volatility']);
+  [period==='weekly'?'Medium 1':'Medium','0.101% through 0.200%','Moderate or transitional movement']];
+ if(period==='weekly')bands.push(['Medium 2','0.201% through 0.500%','Wider CPR band; interpret alongside trend and volatility'],['Medium 3','0.501% through 0.800%','Wider CPR band; interpret alongside trend and volatility']);
  bands.push(['Above Medium',period==='weekly'?'0.801% and above':'0.201% and above','Wider CPR range; interpret alongside price trend and volatility']);
  s.getRange(`A1:C${bands.length}`).values=bands;
  s.getRange('A9:B18').values=[
@@ -90,7 +94,7 @@ export function writeLegend(s,period){
  s.getRange('A1:C18').format.rowHeight=27;
  s.getRange('A:A').format.columnWidth=24;s.getRange('B:B').format.columnWidth=105;s.getRange('C:C').format.columnWidth=80;
  s.getRange('A1:C1').format={fill:'#1F4E78',font:{bold:true,color:'#FFFFFF'}};
- for(let i=1;i<bands.length;i++)s.getRange(`A${i+1}`).format.fill=CLASS_COLORS[bands[i][0]];
+ for(let i=1;i<bands.length;i++)s.getRange(`A${i+1}`).format.fill=(period==='weekly'?WEEKLY_CLASS_COLORS:CLASS_COLORS)[bands[i][0]];
  return s;
 }
 export function verifyCPR(sheet,lastRow,period='daily'){
